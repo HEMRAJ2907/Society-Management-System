@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    container_name: society-mgmt-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_MULTIPLE_DATABASES: society_mgmt_auth,society_mgmt_society,society_mgmt_entryexit
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    networks:
+      - society-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile.AuthService
+    container_name: society-auth-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=society_mgmt_auth;Username=postgres;Password=postgres
+    ports:
+      - "5001:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - society-network
+
+  # Society Service
+  society-service:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile.SocietyService
+    container_name: society-society-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=society_mgmt_society;Username=postgres;Password=postgres
+    ports:
+      - "5002:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - society-network
+
+  # Entry/Exit Service
+  entryexit-service:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile.EntryExitService
+    container_name: society-entryexit-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=society_mgmt_entryexit;Username=postgres;Password=postgres
+    ports:
+      - "5003:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - society-network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: docker/Dockerfile.ApiGateway
+    container_name: society-api-gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+    ports:
+      - "5000:80"
+    depends_on:
+      - auth-service
+      - society-service
+      - entryexit-service
+    networks:
+      - society-network
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./frontend/society-mgmt-web
+      dockerfile: Dockerfile
+    container_name: society-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - society-network
+
+networks:
+  society-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

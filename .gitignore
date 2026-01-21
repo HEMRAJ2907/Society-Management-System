@@ -1,0 +1,36 @@
+# General
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+
+# Visual Studio / VS Code
+.vscode/
+.idea/
+*.sln.docstates
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Backend (ASP.NET Core)
+backend/**/bin/
+backend/**/obj/
+backend/**/.vs/
+backend/**/TestResults/
+backend/**/*.user
+backend/**/appsettings.*.json
+!backend/**/appsettings.json
+!backend/**/appsettings.Development.json
+# Keep Development.json for now as per your workflow, but usually secrets are ignored.
+
+# Frontend (Angular)
+frontend/**/node_modules/
+frontend/**/dist/
+frontend/**/.angular/
+frontend/**/coverage/
+frontend/**/tmp/
+frontend/**/.sass-cache/
+frontend/**/connect.lock
+frontend/**/livereload.js
+frontend/**/sitemap.xml
