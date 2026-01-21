@@ -22,15 +22,27 @@ jobs:
           git config user.name "Auomated Sync Bot"
           git config user.email "actions@github.com"
 
-      - name: Merge Frontend Changes
+      - name: Create Pull Request Branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Fetch the FE branch
+          # 1. Setup - Fetch logic
           git fetch origin code/production_FE
           
-          # Pull the subtree changes into the specific folder in main
-          # We use --squash to keep the history clean, or normal merge to keep history.
-          # Using normal merge here for transparency.
-          git subtree pull --prefix=frontend/society-mgmt-web origin code/production_FE -m "Auto-Sync: Frontend branch to Main"
+          # 2. Create a new branch from main for the PR
+          BRANCH_NAME="sync/fe-update-$(date +%s)"
+          git checkout -b $BRANCH_NAME
           
-          # Push back to main
-          git push origin main
+          # 3. Apply changes from FE branch to the correct folder
+          # We use subtree pull to map 'root' of FE branch to 'frontend/society-mgmt-web'
+          git subtree pull --prefix=frontend/society-mgmt-web origin code/production_FE -m "Sync Frontend changes"
+          
+          # 4. Push the new branch
+          git push origin $BRANCH_NAME
+          
+          # 5. Create PR
+          gh pr create \
+            --title "Frontend Update: $(date +'%Y-%m-%d %H:%M')" \
+            --body "Automated PR syncing changes from code/production_FE to main." \
+            --base main \
+            --head $BRANCH_NAME

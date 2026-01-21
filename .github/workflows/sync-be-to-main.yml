@@ -22,13 +22,26 @@ jobs:
           git config user.name "Auomated Sync Bot"
           git config user.email "actions@github.com"
 
-      - name: Merge Backend Changes
+      - name: Create Pull Request Branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Fetch the BE branch
+          # 1. Setup - Fetch logic
           git fetch origin code/production_BE
           
-          # Pull the subtree changes into the specific folder in main
-          git subtree pull --prefix=backend origin code/production_BE -m "Auto-Sync: Backend branch to Main"
+          # 2. Create a new branch from main for the PR
+          BRANCH_NAME="sync/be-update-$(date +%s)"
+          git checkout -b $BRANCH_NAME
           
-          # Push back to main
-          git push origin main
+          # 3. Apply changes from BE branch to the correct folder
+          git subtree pull --prefix=backend origin code/production_BE -m "Sync Backend changes"
+          
+          # 4. Push the new branch
+          git push origin $BRANCH_NAME
+          
+          # 5. Create PR
+          gh pr create \
+            --title "Backend Update: $(date +'%Y-%m-%d %H:%M')" \
+            --body "Automated PR syncing changes from code/production_BE to main." \
+            --base main \
+            --head $BRANCH_NAME
