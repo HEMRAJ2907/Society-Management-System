@@ -1,0 +1,36 @@
+name: Sync Frontend Branch to Main
+
+on:
+  push:
+    branches:
+      - code/production_FE
+
+jobs:
+  sync-fe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "Auomated Sync Bot"
+          git config user.email "actions@github.com"
+
+      - name: Merge Frontend Changes
+        run: |
+          # Fetch the FE branch
+          git fetch origin code/production_FE
+          
+          # Pull the subtree changes into the specific folder in main
+          # We use --squash to keep the history clean, or normal merge to keep history.
+          # Using normal merge here for transparency.
+          git subtree pull --prefix=frontend/society-mgmt-web origin code/production_FE -m "Auto-Sync: Frontend branch to Main"
+          
+          # Push back to main
+          git push origin main

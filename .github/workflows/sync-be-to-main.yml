@@ -1,0 +1,34 @@
+name: Sync Backend Branch to Main
+
+on:
+  push:
+    branches:
+      - code/production_BE
+
+jobs:
+  sync-be:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "Auomated Sync Bot"
+          git config user.email "actions@github.com"
+
+      - name: Merge Backend Changes
+        run: |
+          # Fetch the BE branch
+          git fetch origin code/production_BE
+          
+          # Pull the subtree changes into the specific folder in main
+          git subtree pull --prefix=backend origin code/production_BE -m "Auto-Sync: Backend branch to Main"
+          
+          # Push back to main
+          git push origin main
